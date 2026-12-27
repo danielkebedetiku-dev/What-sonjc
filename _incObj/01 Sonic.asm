@@ -478,7 +478,7 @@ Sonic_LookUp:
 
 ; Sonic_LookDown:
 Sonic_Duck:
-		btst	#bitDn,(v_jpadhold1).w,d0
+		btst	#bitDn,(v_jpadhold1).w
 		beq.s	Sonic_ResetScr
 		move.b	#id_Duck,obAnim(a0)
 		move.b	(v_jpadpress1).w,d0
