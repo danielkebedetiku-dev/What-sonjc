@@ -316,10 +316,10 @@ Sonic_Water:
 ; Obj01_MdNormal:
 Sonic_MdNormal: ; While Sonic is on the floor and not rolling
 		bsr.w	Sonic_SpinDash
-		bsr.w	Sonic_Jump
 		;bsr.w	Sonic_SlopeResist
 		bsr.w	Sonic_Move
 		bsr.w	Sonic_Roll
+		bsr.w	Sonic_Jump
 		bsr.w	Sonic_LevelBound
 		jsr	(SpeedToPos).l
 		bsr.w	Sonic_AnglePos
@@ -478,10 +478,10 @@ Sonic_LookUp:
 
 ; Sonic_LookDown:
 Sonic_Duck:
-		btst	#bitDn,(v_jpadhold2).w
+		btst	#bitDn,(v_jpadhold1).w,d0
 		beq.s	Sonic_ResetScr
 		move.b	#id_Duck,obAnim(a0)
-		move.b	(v_jpadpress2).w,d0
+		move.b	(v_jpadpress1).w,d0
 		andi.b	#btnABC,d0
 		beq.s	.no_spindash
 		move.b	#id_Roll,obAnim(a0)
@@ -2068,7 +2068,7 @@ Sonic_SpinDash:
 		rts
 
 .charging:
-		btst	#bitDn,(v_jpadhold2).w
+		btst	#bitDn,(v_jpadhold1).w
 		bne.s	.keep_charging
 
 		; --- SLÄPP SPIN DASH ---
@@ -2100,7 +2100,7 @@ Sonic_SpinDash:
 		move.w	#0,(v_spindash_counter).w
 
 .check_button:
-		move.b	(v_jpadpress2).w,d0
+		move.b	(v_jpadpress1).w,d0
 		andi.b	#btnABC,d0
 		beq.s	.skip_normal
 		addi.w	#$200,(v_spindash_counter).w
