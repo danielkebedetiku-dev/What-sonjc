@@ -13,13 +13,26 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build ROM
+        shell: pwsh
         run: |
-          cmd /c build.bat
-          dir
+          echo "" | cmd /c build.bat
+          if (Test-Path "sonic.log") { Get-Content "sonic.log" }
+          if (-not (Get-ChildItem -Filter "*.bin")) {
+            Write-Error "Kompileringen misslyckades! Ingen .bin-fil skapades. Se felmeddelandet ovan."
+            exit 1
+          }
 
       - name: Upload built ROM
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: sonic1-built-rom
           path: "*.bin"
-          if-no-files-found: error
+
+      - name: Upload error log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-error-log
+          path: "*.log"
+          if-no-files-found: ignore
