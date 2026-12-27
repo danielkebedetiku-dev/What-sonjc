@@ -443,13 +443,16 @@ v_fg_scroll_flags_dup:	ds.w	1
 v_bg1_scroll_flags_dup:	ds.w	1
 v_bg2_scroll_flags_dup:	ds.w	1
 v_bg3_scroll_flags_dup:	ds.w	1
-			ds.b	$48				; unused
+v_spindash_counter: ds.w    1
+f_spindash:         ds.b    1
+                    ds.b    $45     ; Resten av det lediga utrymmet ($45 + 3 = $48)
 v_timingandscreenvariables_end:
+
 
 v_levseldelay:		ds.w	1				; level select - time until change when up/down is held
 v_levselitem:		ds.w	1				; level select - item selected
 v_levselsound:		ds.w	1				; level select - sound selected
-			ds.b	$3A				; unused
+			mds.b	$3A				; unused
 	if Revision=0
 v_scorecopy:		ds.l	1				; score, duplicate (REV00 only)
 	else
