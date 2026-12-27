@@ -452,7 +452,7 @@ v_timingandscreenvariables_end:
 v_levseldelay:		ds.w	1				; level select - time until change when up/down is held
 v_levselitem:		ds.w	1				; level select - item selected
 v_levselsound:		ds.w	1				; level select - sound selected
-			mds.b	$3A				; unused
+			ds.b	$3A			; unused
 	if Revision=0
 v_scorecopy:		ds.l	1				; score, duplicate (REV00 only)
 	else
