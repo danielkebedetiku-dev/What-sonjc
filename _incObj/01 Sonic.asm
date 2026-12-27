@@ -314,15 +314,16 @@ Sonic_Water:
 ; ---------------------------------------------------------------------------
 
 ; Obj01_MdNormal:
-Sonic_MdNormal:	; While Sonic is on the ground and not rolling
-		bsr.w	Sonic_Jump				; check if we need to jump
-		bsr.w	Sonic_SlopeResistWalk			; handle resistance from running up slopes
-		bsr.w	Sonic_Move				; handle Sonic's left/right movement
-		bsr.w	Sonic_Roll				; check if we need to roll
-		bsr.w	Sonic_LevelBound			; make sure Sonic stays within level bounds and handle bottomless pits
-		jsr	(SpeedToPos).l				; update Sonic's position based on his current velocities
-		bsr.w	Sonic_AnglePos				; update Sonic's current angle as he walks along the floor
-		bsr.w	Sonic_SlopeRepel			; handle Sonic detaching from walls if not fast enough
+Sonic_MdNormal: ; While Sonic is on the floor and not rolling
+		bsr.w	Sonic_SpinDash
+		bsr.w	Sonic_Jump
+		bsr.w	Sonic_SlopeResist
+		bsr.w	Sonic_Move
+		bsr.w	Sonic_Roll
+		bsr.w	Sonic_LevelBound
+		jsr	(SpeedToPos).l
+		bsr.w	Sonic_AnglePos
+		bsr.w	Sonic_SlopeRepel
 		rts
 ; ===========================================================================
 
@@ -477,13 +478,25 @@ Sonic_LookUp:
 
 ; Sonic_LookDown:
 Sonic_Duck:
-		btst	#bitDn,(v_jpadhold2).w			; is down being held?
-		beq.s	Sonic_ResetScr				; if not, branch
-		move.b	#id_Duck,obAnim(a0)			; use "ducking" animation
-		cmpi.w	#8,(v_lookshift).w			; has camera already fully moved down?
-		beq.s	Sonic_CheckDpadLetGo			; if yes, branch
-		subq.w	#2,(v_lookshift).w			; move camera down further
-		bra.s	Sonic_CheckDpadLetGo			; skip over
+		btst	#bitDn,(v_jpadhold2).w
+		beq.s	Sonic_ResetScr
+		move.b	#id_Duck,obAnim(a0)
+		move.b	(v_jpadpress2).w,d0
+		andi.b	#btnABC,d0
+		beq.s	.no_spindash
+		move.b	#id_Roll,obAnim(a0)
+		move.w	#sfx_Roll,d0
+		jsr	(QueueSound2).l
+		addq.l	#4,sp
+		move.b	#1,(f_spindash).w
+		move.w	#0,(v_spindash_counter).w
+		bra.s	Sonic_ResetScr
+
+.no_spindash:
+		cmpi.w	#8,(v_lookshift).w
+		beq.s	Sonic_CheckDpadLetGo
+		subq.w	#2,(v_lookshift).w
+		bra.s	Sonic_CheckDpadLetGo
 ; ===========================================================================
 
 ; Obj01_ResetScr:
@@ -2048,6 +2061,66 @@ Sonic_ResetLevel: ; Routine 8
 .return:
 		rts						; return
 ; End of function Sonic_ResetLevel
+; ===========================================================================
+Sonic_SpinDash:
+		tst.b	(f_spindash).w
+		bne.s	.charging
+		rts
+
+.charging:
+		btst	#bitDn,(v_jpadhold2).w
+		bne.s	.keep_charging
+
+		; --- SLÄPP SPIN DASH ---
+		move.b	#$E,obHeight(a0)
+		move.b	#7,obWidth(a0)
+		move.b	#id_Roll,obAnim(a0)
+		addq.w	#5,obY(a0)
+		move.b	#0,(f_spindash).w
+		bset	#2,obStatus(a0)
+		move.w	(v_spindash_counter).w,d0
+		lsr.w	#8,d0
+		add.w	d0,d0
+		move.w	.speeds(pc,d0.w),obInertia(a0)
+		btst	#status_xflip_bit,obStatus(a0)
+		beq.s	.not_left
+		neg.w	obInertia(a0)
+.not_left:
+		move.w	#sfx_Teleport,d0
+		jsr	(QueueSound2).l
+		rts
+
+.keep_charging:
+		tst.w	(v_spindash_counter).w
+		beq.s	.check_button
+		move.w	(v_spindash_counter).w,d0
+		lsr.w	#5,d0
+		sub.w	d0,(v_spindash_counter).w
+		bcc.s	.check_button
+		move.w	#0,(v_spindash_counter).w
+
+.check_button:
+		move.b	(v_jpadpress2).w,d0
+		andi.b	#btnABC,d0
+		beq.s	.skip_normal
+		addi.w	#$200,(v_spindash_counter).w
+		cmpi.w	#$800,(v_spindash_counter).w
+		blo.s	.play_sfx
+		move.w	#$800,(v_spindash_counter).w
+.play_sfx:
+		move.w	#sfx_Roll,d0
+		jsr	(QueueSound2).l
+
+.skip_normal:
+		addq.l	#4,sp
+		bsr.w	Sonic_LevelBound
+		jsr	(SpeedToPos).l
+		bsr.w	Sonic_AnglePos
+		bsr.w	Sonic_SlopeRepel
+		rts
+
+.speeds:
+		dc.w $800, $880, $900, $980, $A00, $A80, $B00, $B80, $C00
 
 
 ; ===========================================================================
