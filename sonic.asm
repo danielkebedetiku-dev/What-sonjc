@@ -836,8 +836,7 @@ GM_Title:		; fading out from previous game mode
 		move.w	#(Art_Text_end-Art_Text)/2-1,d1		; set loop count for level select
 Tit_LoadText:
 		move.w	(a5)+,(a6)				; write one row of the level select font to VRAM
-		dbf	d1,Tit_LoadText				; loop until it's fully loaded
-
+		dbf	d1,Tit_LoadText				; loop until it's fully clr.b   (v_title_menu).w
 		move.b	#0,(v_lastlamp).w			; clear lamppost counter
 		move.w	#0,(v_debuguse).w			; exit debug mode if necessary
 		move.w	#0,(f_demo).w				; disable demo mode
@@ -1032,11 +1031,83 @@ Tit_CountC:
 
 ; loc_3230:
 Tit_ChkStartOrDemo:
-		tst.w	(v_generictimer).w			; has title screen timer expired?
-		beq.w	GotoDemo				; if yes, launch Demo mode
-		andi.b	#btnStart,(v_jpadpress1).w		; check if Start is pressed
-		beq.w	Tit_MainLoop				; if not, continue looping title screen
+        tst.b   (v_title_menu).w        ; Är SONIC / KNUCKLES-menyn redan öppen?
+        bne.s   Tit_CharMenu            ; Ja -> kör menyn i stället
 
+        tst.w   (v_generictimer).w
+        beq.w   GotoDemo
+        andi.b  #btnStart,(v_jpadpress1).w
+        beq.w   Tit_MainLoop
+
+        ; Första Start-trycket: öppna SONIC / KNUCKLES-menyn!
+        move.b  #1,(v_title_menu).w
+        clr.b   (v_character).w         ; Börja med Sonic vald (0)
+        clr.b   (v_pressstart+obID).w   ; Ta bort "PRESS START BUTTON"-spriten
+        move.b  #sfx_Switch,d0
+        bsr.w   QueueSound2
+        bsr.w   Tit_DrawCharMenu
+        bra.w   Tit_MainLoop
+
+Tit_CharMenu:
+        move.b  (v_jpadpress1).w,d0
+        andi.b  #btnUp+btnDn,d0
+        beq.s   .chkStart
+        bchg    #0,(v_character).w      ; Växla mellan 0 (SONIC) och 1 (KNUCKLES)
+        move.b  #sfx_Switch,d0
+        bsr.w   QueueSound2
+        bsr.w   Tit_DrawCharMenu
+
+.chkStart:
+        andi.b  #btnStart,(v_jpadpress1).w
+        beq.w   Tit_MainLoop
+        ; Andra Start-trycket -> gå vidare till Tit_ChkLevSel / PlayLevel!
+Tit_DrawCharMenu:
+        lea     (vdp_data_port).l,a6
+        move.w  #ArtTile_Level_Select_Font+palette_line_0,d3 ; Gul text (vald)
+        move.w  #ArtTile_Level_Select_Font+palette_line_3,d4 ; Vit text (ej vald)
+
+        ; Rad 1: "> SONIC" på rad 18, kolumn 14 i Plane A
+        vdpComm move.l,$C000+(18*$80)+(14*2),VRAM,WRITE,4(a6)
+        lea     Text_CharSonic(pc),a1
+        moveq   #7-1,d1                 ; 7 tecken ("> SONIC")
+        move.w  d3,d2                   ; Anta Sonic vald
+        tst.b   (v_character).w
+        beq.s   .drawSonic
+        move.w  d4,d2                   ; Annars vit text
+.drawSonic:
+        bsr.s   Tit_WriteChars
+
+        ; Rad 2: "> KNUCKLES" på rad 20, kolumn 14 i Plane A
+        vdpComm move.l,$C000+(20*$80)+(14*2),VRAM,WRITE,4(a6)
+        lea     Text_CharKnux(pc),a1
+        moveq   #10-1,d1                ; 10 tecken ("> KNUCKLES")
+        move.w  d4,d2                   ; Anta vit text
+        tst.b   (v_character).w
+        beq.s   .drawKnux
+        move.w  d3,d2                   ; Knuckles vald -> gul text!
+.drawKnux:
+        bsr.s   Tit_WriteChars
+        rts
+
+Tit_WriteChars:
+        moveq   #0,d0
+        move.b  (a1)+,d0
+        beq.s   .space
+        add.w   d2,d0
+        move.w  d0,(a6)
+        dbf     d1,Tit_WriteChars
+        rts
+.space:
+        move.w  #0,(a6)
+        dbf     d1,Tit_WriteChars
+        rts
+
+; Teckenkoder enligt Art_Text (0 = mellanslag, $10 = '0', $1A = 'A' osv.)
+Text_CharSonic:
+        dc.b    $19, $00, $2C, $28, $27, $22, $1C   ; "> SONIC"
+Text_CharKnux:
+        dc.b    $19, $00, $24, $27, $2E, $1C, $24, $25, $1E, $2C ; "> KNUCKLES"
+        even	
 Tit_ChkLevSel:
 		tst.b	(f_levselcheat).w			; check if level select code is on
 		beq.w	PlayLevel				; if not, begin game by playing normal level
@@ -3665,7 +3736,12 @@ Blk16_MZ:	binclude	"map16/MZ.eni"
 Nem_MZ:		binclude	"artnem/8x8 - MZ.nem" ; MZ primary patterns
 		even
 Blk256_MZ:
-	if Revision=0
+Art_Knuckles:       binclude "artunc/Knuckles.bin"
+                    even
+ArtNem_LivesKnux:   binclude "artnem/Knuckles lives counter.bin"
+                    even
+                    include "_maps/mappings/spriteDPLC/Knuckles.asm"
+                    even	if Revision=0
 		binclude	"map256/MZ (REV00).kos"
 		even
 	else
