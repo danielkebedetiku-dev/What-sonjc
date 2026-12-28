@@ -3736,7 +3736,14 @@ Nem_CreditText:	binclude	"artnem/Ending - Credits.nem"
 		even
 Nem_EndStH:	binclude	"artnem/Ending - StH Logo.nem"
 		even
-
+Art_Knuckles:       binclude "artunc/Knuckles.bin"
+                    even
+ArtNem_LivesKnux:   binclude "artnem/Knuckles lives counter.bin"
+                    even
+Map_Knuckles:       include "_maps/Knuckles.asm"
+                    even
+KnucklesDynPLC:     include "_maps/mappings/spriteDPLC/Knuckles.asm"
+                    even
 ; ---------------------------------------------------------------------------
 
 		; AngleMap starts at $62900 in all revisions, which amounts
