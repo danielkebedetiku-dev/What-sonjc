@@ -431,7 +431,8 @@ v_chunk0collision:	ds.w	1				; very subtly (and perhaps unintentionally) used by
 		endif
 	endif
 v_character:        ds.b    1
-                    ds.b    $D
+v_title_menu:       ds.b    1
+                    ds.b    $C
 v_screenposx_dup:	ds.l	1				; screen position x (duplicate)
 v_screenposy_dup:	ds.l	1				; screen position y (duplicate)
 v_bgscreenposx_dup:	ds.l	1				; background screen position x (duplicate)
