@@ -1105,8 +1105,6 @@ Tit_WriteChars:
 ; Teckenkoder enligt Art_Text (0 = mellanslag, $10 = '0', $1A = 'A' osv.)
 Text_CharSonic:
         dc.b    $19, $00, $2C, $28, $27, $22, $1C   ; "> SONIC"
-Text_CharKnux:
-        dc.b    $19, $00, $24, $27, $2E, $1C, $24, $25, $1E, $2C ; "> KNUCKLES"
         even	
 Tit_ChkLevSel:
 		tst.b	(f_levselcheat).w			; check if level select code is on
